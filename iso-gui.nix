@@ -7,7 +7,7 @@
     (modulesPath + "/installer/cd-dvd/installation-cd-graphical-calamares-plasma6.nix")
   ];
 
-  image.baseName = lib.mkForce "ix-graphical-${pkgs.stdenv.hostPlatform.system}";
+  image.baseName = lib.mkForce "wnix-graphical-${pkgs.stdenv.hostPlatform.system}";
   isoImage = {
     configurationName = "(Graphical)";
     squashfsCompression = "zstd -Xcompression-level 15";

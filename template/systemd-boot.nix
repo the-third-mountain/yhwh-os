@@ -15,11 +15,11 @@ let
 
   # The upstream builder owns both nixos-* entries and the files in EFI/nixos.
   # Give Ark its own paths so either installation can clean up its generations.
-  builder = builtins.toFile "ix-systemd-boot-builder.py" (adaptSource upstreamBuilder {
-    "f\"nixos-{contents_hash}\"" = ''f"ix-{contents_hash}"'';
-    "default nixos-*" = "default ix-*";
-    ".glob(\"nixos*\")" = ''.glob("ix-*.conf")'';
-    "r\"nixos-.+\\.conf\"" = ''r"ix-.+\.conf"'';
+  builder = builtins.toFile "wnix-systemd-boot-builder.py" (adaptSource upstreamBuilder {
+    "f\"nixos-{contents_hash}\"" = ''f"wnix-{contents_hash}"'';
+    "default nixos-*" = "default wnix-*";
+    ".glob(\"nixos*\")" = ''.glob("wnix-*.conf")'';
+    "r\"nixos-.+\\.conf\"" = ''r"wnix-.+\.conf"'';
 
     # Reuse the common boot manager and menu settings when NixOS owns them.
     "    if os.getenv(\"NIXOS_INSTALL_BOOTLOADER\") == \"1\":" =
@@ -40,15 +40,15 @@ let
       "    if not uses_nixos_boot_manager:\n        write_loader_conf(default_entry_id)";
   });
 
-  bootModule = builtins.toFile "ix-systemd-boot.nix" (adaptSource upstreamModule {
+  bootModule = builtins.toFile "wnix-systemd-boot.nix" (adaptSource upstreamModule {
     "\${./systemd-boot-builder.py}" = "\${${builder}}";
-    "nixosDir = \"/EFI/nixos\";" = ''nixosDir = "/EFI/ix";'';
-    "nixos/.extra-files" = "ix/.extra-files";
+    "nixosDir = \"/EFI/nixos\";" = ''nixosDir = "/EFI/wnix";'';
+    "nixos/.extra-files" = "wnix/.extra-files";
   });
 in
 {
   disabledModules = [ upstreamModule ];
   imports = [ bootModule ];
 
-  boot.loader.systemd-boot.sortKey = lib.mkDefault "ix";
+  boot.loader.systemd-boot.sortKey = lib.mkDefault "wnix";
 }

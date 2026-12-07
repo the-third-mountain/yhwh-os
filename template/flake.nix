@@ -3,7 +3,7 @@
 #################
 
 {
-  description = "The ιχ Operating System";
+  description = "wnix (doubleunix), a Root Enterprise derivative of NixOS";
 
   inputs = {
 
@@ -20,12 +20,14 @@
 
   let
 
-    ix = nixpkgs.lib.nixosSystem {
+    wnix = nixpkgs.lib.nixosSystem {
       modules = [
         ./hardware-configuration.nix
         ./boot.nix
         ./distribution.nix
         ./configuration.nix
+        ./choices.nix
+        ./selections.nix
         home-manager.nixosModules.home-manager
         {
           nixpkgs.overlays = [
@@ -33,15 +35,15 @@
             (import ./overlay)
           ];
           nixpkgs.config.allowUnfree = true;
-          nix.registry.ix.flake = self;
+          nix.registry.wnix.flake = self;
         }
       ];
     };
 
   in {
 
-    nixosConfigurations.ix = ix;
-    legacyPackages.${ix.pkgs.stdenv.hostPlatform.system} = ix.pkgs;
+    nixosConfigurations.wnix = wnix;
+    legacyPackages.${wnix.pkgs.stdenv.hostPlatform.system} = wnix.pkgs;
 
   };
 }

@@ -3,28 +3,29 @@
 let
   overlay = lib.cleanSource ./overlay;
   template = lib.cleanSource ./template;
-  installerFiles = pkgs.runCommand "ix-configuration" { } ''
+  rootPayload = import ./root-payload.nix { inherit lib pkgs; };
+  installerFiles = pkgs.runCommand "wnix-configuration" { } ''
     mkdir -p "$out"
     cp -R ${template}/. "$out/"
     cp -R ${overlay} "$out/root-enterprise"
   '';
   installer = pkgs.writeShellApplication {
-    name = "ix-install";
+    name = "wnix-install";
     runtimeInputs = [ pkgs.coreutils pkgs.gitMinimal pkgs.jq pkgs.nano pkgs.util-linux ];
     text = ''
-      export IX_TEMPLATE=${installerFiles}
+      export WNIX_TEMPLATE=${installerFiles}
     '' + builtins.readFile ./installer/install.sh;
   };
   system = pkgs.stdenv.hostPlatform.system;
   nixpkgsSource = config.nix.registry.nixpkgs.to.path;
-  livePackages = pkgs.runCommand "ix-live-packages" {
+  livePackages = pkgs.runCommand "wnix-live-packages" {
     nativeBuildInputs = [ config.nix.package pkgs.jq ];
   } ''
     mkdir -p "$out"
     cp -R ${overlay} "$out/overlay"
     cat > "$out/flake.nix" <<'EOF'
     {
-      description = "ιχ";
+      description = "wnix (doubleunix)";
       inputs.nixpkgs = {
         url = "path:${nixpkgsSource}";
         flake = false;
@@ -49,7 +50,7 @@ let
       }}' > "$out/flake.lock"
   '';
   splash = name: background: accent:
-    pkgs.runCommand "ix-${name}.png" {
+    pkgs.runCommand "wnix-${name}.png" {
       nativeBuildInputs = [ pkgs.imagemagick ];
     } ''
       magick -size 800x600 xc:'${background}' \
@@ -63,25 +64,26 @@ in
   imports = [ (modulesPath + "/installer/cd-dvd/installation-cd-base.nix") ];
 
   system.nixos = {
-    distroId = "ix";
+    distroId = "wnix";
     # Syslinux uses an eight-bit font for boot menu entries.
-    distroName = "IX";
+    distroName = "WNIX";
     vendorId = "root-enterprise";
     vendorName = "Root Enterprise";
     variantName = "Ark installer";
     extraOSReleaseArgs = {
-      NAME = "ιχ";
-      PRETTY_NAME = "ιχ ${config.system.nixos.release} (${config.system.nixos.codeName})";
+      NAME = "wnix";
+      PRETTY_NAME = "wnix ${config.system.nixos.release} (${config.system.nixos.codeName})";
+      ID_LIKE = "nixos";
     };
   };
   isoImage = {
-    volumeID = "ix-ark-${pkgs.stdenv.hostPlatform.uname.processor}";
+    volumeID = "wnix-ark-${pkgs.stdenv.hostPlatform.uname.processor}";
     appendToMenuLabel = " Ark Installer";
     efiSplashImage = splash "efi" "#ece2d0" "#8d7137";
     grubTheme = null;
     splashImage = splash "bios" "#111a1e" "#d5b16f";
     syslinuxTheme = ''
-      MENU TITLE IX / ARK
+      MENU TITLE WNIX / ARK
       MENU RESOLUTION 800 600
       MENU CLEAR
       MENU ROWS 6
@@ -94,18 +96,28 @@ in
   boot.kernelParams = [ "console=tty0" "console=ttyS0,115200n8" ];
   nixpkgs.overlays = [ (import overlay) ];
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
-  nix.registry.ix.to = { type = "path"; path = toString livePackages; };
+  nix.registry.wnix.to = { type = "path"; path = toString livePackages; };
 
   system.build = {
-    ixInstaller = installer;
-    ixLivePackages = livePackages;
+    wnixInstaller = installer;
+    wnixLivePackages = livePackages;
+    wnixRootPayload = rootPayload;
   };
-  environment.systemPackages = [ installer ];
-  environment.etc."ix/configuration".source = installerFiles;
-  services.getty.greetingLine = "ιχ · Ark · YHWH";
+  environment.systemPackages = [
+    installer
+    rootPayload
+    pkgs.gh
+    pkgs.gitMinimal
+    pkgs.gnumake
+    pkgs.jq
+    pkgs.python3
+  ];
+  environment.etc."root-enterprise".source = rootPayload;
+  environment.etc."wnix/configuration".source = installerFiles;
+  services.getty.greetingLine = "wnix (doubleunix) · Ark · YHWH";
   services.getty.helpLine = lib.mkAfter ''
 
-    Mount the target under /mnt, then run sudo ix-install.
-    Enter nix shell ix#YHWH to try the Root Enterprise package set.
+    Mount the target under /mnt, then run sudo wnix-install.
+    Enter nix shell wnix#YHWH to try the Root Enterprise package set.
   '';
 }

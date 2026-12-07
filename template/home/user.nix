@@ -2,7 +2,7 @@
 ### home/user.nix ###
 #####################
 
-{ pkgs, ... }:
+{ lib, osConfig, ... }:
 
 {
   news.display = "silent";
@@ -24,16 +24,11 @@
   #   gitCredentialHelper.enable = true;
   # };
 
-  # Base packages
-  home.packages = with pkgs; [
-    # dconf
-    # inotify-tools
-  ];
-
-  dconf.settings."org/cinnamon/desktop/background" = {
-    picture-uri = "file://${../etc/wallpapers/sinai.png}";
-    picture-options = "zoom";
-  };
+  dconf.settings."org/cinnamon/desktop/background" = lib.mkIf
+    (builtins.elem osConfig.wnix.desktop [ "cinnamon" "benammon" ]) {
+      picture-uri = "file://${../etc/wallpapers/sinai.png}";
+      picture-options = "zoom";
+    };
 
   programs.bash.enable = true;
 

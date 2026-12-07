@@ -1,4 +1,4 @@
-# Makefile for the ιχ Operating System
+# Makefile for the wnix operating system
 .DEFAULT_GOAL := default
 
 # path: includes a freshly copied hardware file even before git add.
@@ -8,11 +8,11 @@ ACTION ?= switch
 default: system
 
 system:
-	nixos-rebuild --sudo --print-build-logs $(ACTION) --flake '$(FLAKE)#ix'
+	nixos-rebuild --sudo --print-build-logs $(ACTION) --flake '$(FLAKE)#wnix'
 
 # Evaluate the bootable system without installing anything.
 check:
-	nix eval --raw '$(FLAKE)#nixosConfigurations.ix.config.system.build.toplevel.drvPath'
+	nix eval --raw '$(FLAKE)#nixosConfigurations.wnix.config.system.build.toplevel.drvPath'
 	@printf '\n'
 
 update:

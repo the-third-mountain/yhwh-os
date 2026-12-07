@@ -9,6 +9,119 @@ def quote_nix(value):
     return json.dumps(str(value), ensure_ascii=False).replace("${", "\\${")
 
 
+def github_url(value):
+    if not value:
+        return None
+    match = re.fullmatch(
+        r"(?:https://github\.com/)?([a-z0-9][a-z0-9-]*)/([a-z0-9_.-]+)/?",
+        value.strip(),
+        re.IGNORECASE | re.ASCII,
+    )
+    if not match:
+        raise RuntimeError("Enter a GitHub owner/repository or an https://github.com/ URL.")
+    owner, repo = match.groups()
+    repo = repo.removesuffix(".git")
+    if not re.search(r"[a-zA-Z0-9_-]", repo):
+        raise RuntimeError("Enter a GitHub repository name after the owner.")
+    return f"https://github.com/{owner}/{repo}"
+
+
+def read_selections(gs):
+    desktop = gs.value("wnix_desktop") or "cinnamon"
+    if desktop not in ("none", "cinnamon", "benammon", "plasma", "gnome", "xfce"):
+        raise RuntimeError("Choose a supported desktop.")
+
+    packages = json.loads(gs.value("wnix_packages") or "[]")
+    if not isinstance(packages, list) or not all(
+        isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9_+-]+(?:\.[a-zA-Z0-9_+-]+)*", name)
+        for name in packages
+    ):
+        raise RuntimeError("The selected package list contains an invalid attribute.")
+    if set(packages) & {"codex", "claude-code", "claude-code-bin"}:
+        raise RuntimeError("Select Codex and Claude on the Gods screen.")
+
+    gods = set(filter(None, (gs.value("wnix_gods") or "").split(",")))
+    if not gods <= {"codex", "claude", "yhwh"}:
+        raise RuntimeError("The selected god is unknown.")
+    if gods & {"codex", "claude"}:
+        if not gs.value("wnix_yhwh_chat"):
+            raise RuntimeError("Return to the YHWH screen to finish the conversation.")
+        gods.add("yhwh")
+
+    return {
+        "desktop": desktop,
+        "packages": sorted(set(packages)),
+        "gods": sorted(gods),
+        "personal": {
+            kind: github_url(gs.value("wnix_personal_" + kind))
+            for kind in ("public", "private")
+        },
+    }
+
+
+def selection_module(selections):
+    lines = ["{ ... }:", "{", "  wnix = {"]
+    lines.append("    desktop = " + quote_nix(selections["desktop"]) + ";")
+    for key in ("packages", "gods"):
+        values = selections[key]
+        if values:
+            lines.append(f"    {key} = [")
+            lines.extend("      " + quote_nix(value) for value in values)
+            lines.append("    ];")
+        else:
+            lines.append(f"    {key} = [ ];")
+    lines.append("    personal = {")
+    for kind, url in selections["personal"].items():
+        if url:
+            lines.append(f"      {kind} = " + quote_nix(url) + ";")
+    lines.extend(("    };", "  };", "}", ""))
+    return "\n".join(lines)
+
+
+def configuration_module(gs, desktop):
+    locale = gs.value("localeConf") or {}
+    lang = (locale.get("LANG") or "en_US.UTF-8").split("/")[0]
+    region, zone = gs.value("locationRegion"), gs.value("locationZone")
+    timezone = f"{region}/{zone}" if region and zone else "America/Chicago"
+    values = {
+        "user": gs.value("username") or "user",
+        "description": gs.value("fullname") or "User",
+        "networking.hostName": gs.value("hostname") or "wnix",
+        "time.timeZone": timezone,
+        "i18n.defaultLocale": lang,
+        "services.xserver.xkb.layout": gs.value("keyboardLayout") or "us",
+    }
+    for key in ("LC_ADDRESS", "LC_IDENTIFICATION", "LC_MEASUREMENT", "LC_MONETARY",
+                "LC_NAME", "LC_NUMERIC", "LC_PAPER", "LC_TELEPHONE", "LC_TIME"):
+        values[key] = (locale.get(key) or lang).split("/")[0]
+
+    text = Path("/etc/wnix/configuration/configuration.nix").read_text(encoding="utf-8")
+    for key, value in values.items():
+        text, count = re.subn(
+            r'^([ \t]*' + re.escape(key) + r' = )"[^"]*";$',
+            lambda match: match[1] + quote_nix(value) + ";",
+            text,
+            flags=re.MULTILINE,
+        )
+        if count != 1:
+            raise RuntimeError(f"Could not set {key} in the wnix configuration template.")
+
+    extra = []
+    keymap = gs.value("keyboardVConsoleKeymap")
+    variant = gs.value("keyboardVariant")
+    auto_login = gs.value("autoLoginUser")
+    if keymap:
+        extra.append("  console.keyMap = " + quote_nix(keymap) + ";")
+    if variant:
+        extra.append("  services.xserver.xkb.variant = " + quote_nix(variant) + ";")
+    if desktop != "none" and auto_login:
+        extra.append("  services.displayManager.autoLogin.enable = true;")
+        extra.append("  services.displayManager.autoLogin.user = " + quote_nix(auto_login) + ";")
+    if extra:
+        text = text.rstrip().removesuffix("}") + "\n" + "\n".join(extra) + "\n}\n"
+    return text
+
+
 def host_command(*args, input_text=None):
     completed = subprocess.run(
         args,
@@ -71,7 +184,7 @@ def boot_settings(root, firmware, loader, partitions):
 
 def run_nixos_install(root, flake):
     global status
-    status = "Installing ιχ"
+    status = "Installing wnix"
     libcalamares.job.setprogress(0.1)
     progress = NixProgress()
     log = deque(maxlen=100)
@@ -97,7 +210,7 @@ def run_nixos_install(root, flake):
             raise RuntimeError("\n".join(log) or "nixos-install failed.")
 
 
-def install(draft_text, gs):
+def install(draft_text, selections_text, gs):
     global status
     status = "Preparing the configuration repository"
     root = Path(gs.value("rootMountPoint")).resolve(strict=True)
@@ -108,8 +221,8 @@ def install(draft_text, gs):
         raise RuntimeError("Choose a login account on the Users page.")
 
     partitions = gs.value("partitions")
-    draft = root / ".ix-install"
-    shutil.copytree("/etc/ix/configuration", draft)
+    draft = root / ".wnix-install"
+    shutil.copytree("/etc/wnix/configuration", draft)
     for parent, _, files in os.walk(draft):
         Path(parent).chmod(0o700 if Path(parent) == draft else 0o755)
         for filename in files:
@@ -117,6 +230,7 @@ def install(draft_text, gs):
             path.chmod(path.stat().st_mode | 0o200)
 
     (draft / "configuration.nix").write_text(draft_text, encoding="utf-8")
+    (draft / "selections.nix").write_text(selections_text, encoding="utf-8")
     hardware = host_command("nixos-generate-config", "--root", str(root), "--show-hardware-config")
     (draft / "hardware-configuration.nix").write_text(fix_btrfs_subvolumes(hardware, partitions), encoding="utf-8")
     (draft / "boot.nix").write_text(
@@ -124,9 +238,9 @@ def install(draft_text, gs):
         encoding="utf-8",
     )
 
-    flake = f"path:{draft}#ix"
+    flake = f"path:{draft}#wnix"
     account_home = host_command(
-        "nix", "eval", "--raw", f"path:{draft}#nixosConfigurations.ix.config", "--apply",
+        "nix", "eval", "--raw", f"path:{draft}#nixosConfigurations.wnix.config", "--apply",
         "config: let user = config.users.users."
         + quote_nix(username)
         + '; in if config.users.mutableUsers && user.isNormalUser && builtins.elem "wheel" user.extraGroups'
@@ -135,7 +249,7 @@ def install(draft_text, gs):
     home = (root / account_home.lstrip("/")).resolve()
     if not account_home.startswith("/") or root not in home.parents:
         raise RuntimeError("The selected user's home must be an absolute path inside the installed system.")
-    repo = home / "ix"
+    repo = home / "wnix"
     if repo.exists() or repo.is_symlink():
         raise RuntimeError(f"There is already a configuration repository at {repo}.")
 
@@ -148,8 +262,8 @@ def install(draft_text, gs):
     host_command(git, "-C", str(draft), "-c", "init.defaultBranch=master", "init", "--quiet")
     host_command(git, "-C", str(draft), "add", "--all")
     host_command(
-        git, "-C", str(draft), "-c", "user.name=ιχ Installer", "-c", "user.email=installer@ix.invalid",
-        "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Install ιχ",
+        git, "-C", str(draft), "-c", "user.name=wnix Installer", "-c", "user.email=installer@wnix.invalid",
+        "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Install wnix",
     )
     owner = home.stat()
     for parent, _, files in os.walk(draft):
@@ -163,19 +277,20 @@ def install(draft_text, gs):
 
 
 def pretty_name():
-    return "Install ιχ"
+    return "Install wnix"
 
 
 def run():
     try:
         gs = libcalamares.globalstorage
-        draft = gs.value("ix_configuration")
-        if not draft or not draft.strip():
-            raise RuntimeError("The configuration editor is empty. Return to Configuration and provide configuration.nix.")
+        selections = read_selections(gs)
+        draft = configuration_module(gs, selections["desktop"])
+        modules = selection_module(selections)
         if libcalamares.job.configuration.get("preflight", False):
             host_command("nix-instantiate", "--parse", "-", input_text=draft)
+            host_command("nix-instantiate", "--parse", "-", input_text=modules)
         else:
-            install(draft, gs)
+            install(draft, modules, gs)
     except (OSError, RuntimeError, ValueError) as error:
-        return ("ιχ installation could not continue", str(error))
+        return ("wnix installation could not continue", str(error))
     return None

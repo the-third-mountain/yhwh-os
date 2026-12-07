@@ -3,17 +3,18 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: sudo ix-install [--root /mnt] [--bios-disk /dev/DISK] [--esp /boot] [--user NAME] [--prepare]
+Usage: sudo wnix-install [--root /mnt] [--bios-disk /dev/DISK] [--esp /boot] [--user NAME] [--prepare]
 
 Mount the installed system at /mnt first. For UEFI, mount its EFI partition
 at /mnt/boot or specify another mount relative to the target with --esp.
-The installer scans the mounts and opens configuration.nix for editing.
+The installer scans the mounts and opens configuration.nix and selections.nix
+for editing.
 --prepare generates the draft without opening an editor or installing.
 EOF
 }
 
 die() {
-  printf 'ix-install: %s\n' "$*" >&2
+  printf 'wnix-install: %s\n' "$*" >&2
   exit 1
 }
 
@@ -51,10 +52,10 @@ if [[ ! -d "$target" || "$target" == / || ! "$target" =~ ^/[a-zA-Z0-9._/-]+$ ]] 
   die "Mount the target filesystem at $target or specify --root."
 fi
 
-exec 9>/run/lock/ix-install.lock
-flock -n 9 || die 'Another ix-install session is open.'
+exec 9>/run/lock/wnix-install.lock
+flock -n 9 || die 'Another wnix-install session is open.'
 
-draft="$target/.ix-install"
+draft="$target/.wnix-install"
 [[ ! -L "$draft" ]] || die "The draft path is a symlink: $draft."
 if [[ ! -d "$draft" ]]; then
   [[ ! -e "$target/etc/NIXOS" ]] || die "There is already an installation at $target."
@@ -75,9 +76,9 @@ if [[ ! -d "$draft" ]]; then
       "$(lsblk -dn -o TYPE -- "$bios_disk")" == disk ]] || die 'Specify a whole disk with --bios-disk.'
   fi
 
-  staging=$(mktemp -d -- "$target/.ix-install.XXXXXXXX")
+  staging=$(mktemp -d -- "$target/.wnix-install.XXXXXXXX")
   trap 'rm -rf -- "$staging"' EXIT
-  cp -R -- "${IX_TEMPLATE:?}/." "$staging/"
+  cp -R -- "${WNIX_TEMPLATE:?}/." "$staging/"
   chmod -R u+rwX -- "$staging"
   nixos-generate-config --root "$target" --show-hardware-config > "$staging/hardware-configuration.nix"
   if [[ -d /sys/firmware/efi/efivars ]]; then
@@ -102,20 +103,20 @@ EOF
   trap - EXIT
 fi
 
-printf '\n[2/3] Edit %s/configuration.nix\n' "$draft"
+printf '\n[2/3] Edit configuration.nix and selections.nix in %s\n' "$draft"
 if $prepare; then
-  printf 'Run ix-install again when the configuration is ready.\n'
+  printf 'Run wnix-install again when the configuration is ready.\n'
   exit 0
 fi
 
-"${VISUAL:-${EDITOR:-nano}}" "$draft/configuration.nix"
+"${VISUAL:-${EDITOR:-nano}}" "$draft/configuration.nix" "$draft/selections.nix"
 read -r -p "Install this configuration on $target? Type install to continue: " answer
 if [[ "$answer" != install ]]; then
   printf 'Draft saved at %s.\n' "$draft"
   exit 0
 fi
 
-accounts=$(nix eval --json "path:$draft#nixosConfigurations.ix.config" --apply '
+accounts=$(nix eval --json "path:$draft#nixosConfigurations.wnix.config" --apply '
   config:
   let
     users = builtins.attrValues config.users.users;
@@ -138,25 +139,25 @@ home=$(jq -er --arg user "$user" '.[] | select(.name == $user) | .home' <<< "$ac
 [[ "$home" == /* && "$home" != / ]] || die 'The configured user needs an absolute home directory.'
 home=$(realpath -m -- "$target$home")
 [[ "$home" == "$target/"* ]] || die 'The home directory must be inside the target.'
-repo="$home/ix"
+repo="$home/wnix"
 [[ ! -e "$repo" && ! -L "$repo" ]] || die "There is already a repository at $repo."
 
-printf '\n[3/3] Install ιχ and set the password for %s\n' "$user"
-nixos-install --root "$target" --flake "path:$draft#ix" --no-root-passwd --no-channel-copy
+printf '\n[3/3] Install wnix and set the password for %s\n' "$user"
+nixos-install --root "$target" --flake "path:$draft#wnix" --no-root-passwd --no-channel-copy
 if ! nixos-enter --root "$target" -- /run/current-system/sw/bin/passwd "$user"; then
-  die "Password setup failed for $user. Run ix-install again to finish."
+  die "Password setup failed for $user. Run wnix-install again to finish."
 fi
 
 [[ -d "$home" && "$(realpath -e -- "$home")" == "$home" ]] || die "Installed home not found at $home."
 git -C "$draft" -c init.defaultBranch=master init --quiet
 git -C "$draft" add --all
 if ! git -C "$draft" diff --cached --quiet; then
-  git -C "$draft" -c user.name='ιχ Installer' -c user.email=installer@ix.invalid \
-    -c commit.gpgsign=false commit --quiet -m 'Install ιχ'
+  git -C "$draft" -c user.name='wnix Installer' -c user.email=installer@wnix.invalid \
+    -c commit.gpgsign=false commit --quiet -m 'Install wnix'
 fi
 chown -R --reference="$home" -- "$draft"
 mv -T --no-clobber -- "$draft" "$repo"
 [[ ! -e "$draft" ]] || die "Repository already exists at $repo. The draft is at $draft."
 
-printf '\nιχ is installed. Reboot and sign in as %s.\n' "$user"
-printf 'Your configuration is at %s/ix. Run cd ~/ix && make after editing it.\n' "${home#"$target"}"
+printf '\nwnix is installed. Reboot and sign in as %s.\n' "$user"
+printf 'Your configuration is at %s/wnix. Run cd ~/wnix && make after editing it.\n' "${home#"$target"}"

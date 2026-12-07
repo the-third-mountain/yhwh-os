@@ -3,21 +3,23 @@
 NIXPKGS_REPO ?= https://github.com/NixOS/nixpkgs.git
 NIXPKGS_BRANCH ?= nixos-unstable
 NIXPKGS ?= $(abspath $(if $(wildcard src/nixos/default.nix),src,src/nixpkgs))
+ROOT_ENTERPRISE_REPO ?= https://github.com/thedynamiclinker/the-root-enterprise.git
+ROOT_ENTERPRISE ?= $(if $(wildcard ../../../etc/man/man7/root-enterprise.7),$(abspath ../../..),$(CURDIR)/src/root-enterprise)
 
-.PHONY: iso gui minimal both source pull clean
+.PHONY: iso gui minimal both source root-source pull clean
 
 define build_iso
-nix-build "$(NIXPKGS)/nixos" -I "nixpkgs=$(NIXPKGS)" \
+WNIX_ROOT_ENTERPRISE="$(abspath $(ROOT_ENTERPRISE))" nix-build "$(NIXPKGS)/nixos" -I "nixpkgs=$(NIXPKGS)" \
 	-I "nixos-config=$(CURDIR)/$(1)" -A config.system.build.isoImage -o "$(2)"
 @find -L "$(2)/iso" -maxdepth 1 -name '*.iso' -print
 endef
 
 iso: gui
 
-gui: source
+gui: source root-source
 	$(call build_iso,iso-gui.nix,result)
 
-minimal: source
+minimal: source root-source
 	$(call build_iso,iso.nix,result-minimal)
 
 both: gui minimal
@@ -33,7 +35,19 @@ source:
 		test -f "$(NIXPKGS)/nixos/default.nix"; \
 	fi
 
-pull: source
+root-source:
+	@if test "$(ROOT_ENTERPRISE)" = "$(CURDIR)/src/root-enterprise" && test ! -e "$(ROOT_ENTERPRISE)"; then \
+		set -eu; \
+		stage=$$(mktemp -d .src.XXXXXXXX); \
+		trap 'rm -rf -- "$$stage"' EXIT; \
+		git clone --depth 1 --branch master "$(ROOT_ENTERPRISE_REPO)" "$$stage/root-enterprise"; \
+		mkdir -p src; \
+		mv -T --no-clobber -- "$$stage/root-enterprise" "$(ROOT_ENTERPRISE)"; \
+	fi
+	@test -f "$(ROOT_ENTERPRISE)/etc/bashrc" && test -d "$(ROOT_ENTERPRISE)/etc/man" && test -d "$(ROOT_ENTERPRISE)/var/yamr" \
+		|| { printf 'Root Enterprise payload checkout is incomplete at %s\n' "$(ROOT_ENTERPRISE)" >&2; exit 1; }
+
+pull: source root-source
 	./bin/gits -C src -- pull --ff-only
 
 clean:

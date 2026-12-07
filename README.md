@@ -1,4 +1,16 @@
-# ιχ
+# wnix (doubleunix)
+
+wnix is the Root Enterprise's NixOS derivative. We're running wnix while we
+await the anointed operating system, ix (ιχ). Ark builds the wnix installer
+images. The ix prototype lives in its own repository.
+[ix prototype](https://github.com/the-third-mountain/ix)
+
+## Build Ark
+
+Inside a Root Enterprise checkout, run `make -C src/the-third-mountain/wnix`.
+For a standalone checkout, clone
+`https://github.com/the-third-mountain/wnix.git`, enter the directory, and run
+the same build targets.
 
 ```sh
 make          # Graphical ISO
@@ -6,37 +18,50 @@ make minimal  # Standalone terminal ISO
 make both     # Both images
 ```
 
+The build fetches Nixpkgs under `src/`. It uses the surrounding Root Enterprise
+checkout for the live files when available, and clones it into
+`src/root-enterprise` for a standalone build. Set `NIXPKGS` or
+`ROOT_ENTERPRISE` to use other local checkouts. `make pull` fast-forwards the
+source checkouts. When advancing Nixpkgs for a release, refresh the installed
+configuration's pin with `nix flake update nixpkgs --flake path:./template`.
+
+## Boot and install
+
 The graphical image is in `result/iso/` and the smaller terminal image is in
-`result-minimal/iso/`. Both are hybrid images for BIOS and UEFI. Use `lsblk`
-to identify the USB, then replace `/dev/sdX` with its whole-device path.
-Writing the image erases the selected USB drive.
+`result-minimal/iso/`. Both support BIOS and UEFI. Use `lsblk` to identify the
+USB, then replace `/dev/sdX` with its whole-device path. Writing the image erases
+the selected USB drive.
 
 ```sh
-sudo dd if=result/iso/ix-graphical-x86_64-linux.iso of=/dev/sdX bs=4M status=progress conv=fsync
+sudo dd if=result/iso/wnix-graphical-x86_64-linux.iso of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
-Boot the graphical image to open the Calamares installer. It guides you
-through disk setup and opens the `configuration.nix` that you will keep.
-Use the **Minimal shell** boot entry on that USB or boot the standalone
-terminal image for a manual install.
+Boot the graphical image to open Calamares. Choose a desktop or a text login,
+expand package groups or search Nixpkgs, then decide which gods to install.
+The **Selected** tab shows your optional packages. The **Root Enterprise**
+group includes `root-exec`, the packaged commands from the exec repository.
+Both live images include `gits`, `makes`, and the Root Enterprise files under
+`/etc/root-enterprise`.
 
-On the terminal image, connect to the network and mount the target
-filesystems at `/mnt` as in the [NixOS manual](https://nixos.org/manual/nixos/stable/).
-On UEFI machines, mount the EFI system partition at `/mnt/boot`.
-To dual-boot with an existing systemd-boot NixOS install, reuse its EFI system
-partition without formatting it. The systemd-boot menu lists Ark as `ιχ`.
-Run `sudo ix-install` to detect the hardware and edit `configuration.nix`.
+For a manual install, use the **Minimal shell** boot entry or the standalone
+terminal image. Connect to the network and mount the target filesystems at
+`/mnt`. On UEFI machines, mount the EFI system partition at `/mnt/boot`.
+To dual-boot with an existing systemd-boot NixOS installation, reuse its EFI
+system partition without formatting it. The systemd-boot menu lists the new
+system as wnix. Run `sudo wnix-install` to detect the hardware and edit
+`configuration.nix` and `selections.nix`.
+[NixOS installation manual](https://nixos.org/manual/nixos/stable/)
 
-After reboot, sign in and run `cd ~/ix`. The edited configuration, detected
-hardware, and overlays are in that Git repo. Edit `configuration.nix` and
-run `make` to switch to the new system. Use `make check` to evaluate it first.
+## After installation
 
-Ark checks out [upstream Nixpkgs](https://github.com/NixOS/nixpkgs/tree/nixos-unstable)
-under `src`. `make pull` updates the source checkouts using `bin/gits`.
-When advancing Nixpkgs for a release, run
-`nix flake update nixpkgs --flake path:./template` to refresh the installed
-configuration's pin.
+Your system configuration is a Git repository at `~/wnix`. Account and machine
+settings live in `configuration.nix`, and desktop, package, god, and personal
+repository choices live in `selections.nix`. Run `make check` to evaluate the
+configuration and `make` to switch.
 
-`nix shell ix#YHWH` exposes YHWH on the ISO or the installed system. Use
-`root-repos.the-third-mountain.benammon` in the package list to install the
-Benammon source tree. Add personal recipes to `~/ix/overlay/default.nix`.
+If you entered personal GitHub repositories, run `wnix-get-personal` to clone
+them under `~/src/<owner>/<repo>`. Git uses your own GitHub credentials for
+private repositories.
+
+`nix shell wnix#YHWH` runs YHWH from the live or installed package set. Add
+your own package recipes to `~/wnix/overlay/default.nix`.
