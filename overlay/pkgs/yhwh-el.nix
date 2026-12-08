@@ -34,6 +34,12 @@ buildNpmPackage (finalAttrs: {
         --set-default YHWH_ELECTRON "${electron}/bin/electron" \
         --prefix PATH : "${lib.makeBinPath [ bash coreutils file git nodejs python3 xdg-utils ]}"
     done
+    mkdir -p "$out/share/applications" "$out/share/icons"
+    ln -s "$out/lib/yhwh-el/share/icons/hicolor" "$out/share/icons/hicolor"
+    substitute share/applications/yhwh.desktop "$out/share/applications/yhwh.desktop" \
+      --replace-fail '@EXEC@' "$out/bin/yhwh-el --desktop-launch" \
+      --replace-fail '@NODE@' "$out/bin/yhwh-el" \
+      --replace-fail '@ICON@' yhwh
     runHook postInstall
   '';
 

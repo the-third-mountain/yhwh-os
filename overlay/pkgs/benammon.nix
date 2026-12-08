@@ -1,7 +1,7 @@
 { lib, runCommand, src, YHWH, bash, makeWrapper, cinnamon, cinnamon-session
 , cinnamon-settings-daemon, muffin, nemo, gnome-keyring, at-spi2-core
 , cjs, electron, gtk3, libsoup_3, nodejs, webkitgtk_4_1, xapp, xdg-user-dirs
-, xprop, gst_all_1
+, xprop, gst_all_1, yhwh-sinammon
 }:
 
 let
@@ -72,6 +72,12 @@ runCommand "benammon-${runtime.version}" {
     --replace-fail 'Name=Binnamon' 'Name=Benammon' \
     --replace-fail '@session@' "$out/bin/binnamon-session"
   echo 'X-LightDM-DesktopName=X-Cinnamon' >> "$out/share/xsessions/binnamon-session.desktop"
+
+  install -Dm755 ${src}/bin/yhwh-benammon "$out/lib/binnamon/bin/yhwh-benammon"
+  install -Dm644 ${src}/share/man/man1/yhwh-benammon.1 "$out/share/man/man1/yhwh-benammon.1"
+  patchShebangs "$out/lib/binnamon/bin/yhwh-benammon"
+  makeWrapper "$out/lib/binnamon/bin/yhwh-benammon" "$out/bin/yhwh-benammon" \
+    --prefix PATH : "$out/bin:${yhwh-sinammon}/bin"
 
   makeWrapper ${cinnamon-session}/bin/cinnamon-session "$out/bin/binnamon-session" \
     --add-flags "--session=binnamon --autostart=$out/etc/xdg/autostart" \
