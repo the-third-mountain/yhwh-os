@@ -16,8 +16,8 @@
     hash = "sha256-xOwHDu0Rh9G0liaQGGEOQJ4ZC8YTiQPOVfrZb4+hZ9s=";
   };
   yhwh-obsidian = {
-    rev = "ffc1878420bd8552dc9d3703ec3361f49a1eb39d";
-    hash = "sha256-Qvj3wjwaZg/GRoTiZyCMxNa2gTQTQNb+etRaTjZjz7k=";
+    rev = "cdb05c363ee6860585aa8020c4468aee5f8078d4";
+    hash = "sha256-u8Wtme9TXZXHPX/cQGc3LY82559rWp032d8YGqJAshU=";
   };
   yhwh-shaddai = {
     rev = "dd9acac07f24e9bf3758e5f7e00940a8a4616aec";
