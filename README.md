@@ -34,6 +34,13 @@ configuration's pin with `nix flake update nixpkgs --flake path:./template`.
 
 ## Boot and install
 
+Run `yhwh open wnix` or `yhwh-os open` to boot Wnix in QEMU. The launcher
+uses an existing graphical ISO in the checkout or image cache, or builds
+one when neither has it. Use `--iso FILE` to select an image yourself.
+The VM uses a disposable 32 GiB virtual disk. Use `--memory SIZE` and
+`--cpus COUNT` to change the guest resources, or `--headless` for a serial
+console. The x86-64 QEMU system emulator and `qemu-img` must be on PATH.
+
 The graphical image is in `result/iso/` and the smaller terminal image is in
 `result-minimal/iso/`. Both support BIOS and UEFI. Use `lsblk` to identify the
 USB, then replace `/dev/sdX` with its whole-device path. Writing the image erases
