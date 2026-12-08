@@ -3,7 +3,7 @@
 
 buildNpmPackage (finalAttrs: {
   pname = "yhwh-el";
-  version = "0.1.0";
+  version = "0.1.1";
   inherit src nodejs;
   npmRoot = "src";
 
@@ -11,7 +11,7 @@ buildNpmPackage (finalAttrs: {
     inherit src;
     name = "${finalAttrs.pname}-${finalAttrs.version}-npm-deps";
     postPatch = "cd src";
-    hash = "sha256-LWev4tN5sFvOivfxQQXEFXpSQKkWhwfQX9iJdrz9a78=";
+    hash = "sha256-IRsIDkYU/+mdQ0xh5LjrGsereJiYXhaN1k7Ho/Bkzls=";
   };
 
   env.ELECTRON_SKIP_BINARY_DOWNLOAD = "1";

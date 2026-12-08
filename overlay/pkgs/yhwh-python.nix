@@ -62,7 +62,7 @@ in
     pythonImportsCheck = [ "yhwh_baal" ];
   };
 
-  yhwh = build "yhwh" "0.4.0" {
+  yhwh = build "yhwh" "0.4.1" {
     pythonRemoveDeps = [ "yhwh-el" ];
     dependencies = [ shaddai three ];
     nativeBuildInputs = [ makeWrapper ];
