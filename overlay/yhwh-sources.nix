@@ -12,12 +12,12 @@
     hash = "sha256-nDApwaFu/TXEpz0npaR+wtldqk5Ig5eEWTY+IN11S+0=";
   };
   yhwh-el = {
-    rev = "ed17ce64caf88267c042992d7c80c054d886e6f8";
-    hash = "sha256-8WfzUlwrMFdhE7f/G3AUZrOWjZVglD1vhwzdW8cgKb4=";
+    rev = "4959fb7b6fa8bd660ce0b0b9a1cfe67619e968cc";
+    hash = "sha256-xOwHDu0Rh9G0liaQGGEOQJ4ZC8YTiQPOVfrZb4+hZ9s=";
   };
   yhwh-obsidian = {
-    rev = "598c014463306ab5fbc1095a4cf1631e478acc02";
-    hash = "sha256-Uzy1d2mzslLC1eR4BhvEALk4ntPBOn0QE/Je3A8HDuo=";
+    rev = "ffc1878420bd8552dc9d3703ec3361f49a1eb39d";
+    hash = "sha256-Qvj3wjwaZg/GRoTiZyCMxNa2gTQTQNb+etRaTjZjz7k=";
   };
   yhwh-shaddai = {
     rev = "dd9acac07f24e9bf3758e5f7e00940a8a4616aec";
