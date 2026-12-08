@@ -25,7 +25,7 @@ runCommand "benammon-${runtime.version}" {
   passthru.providedSessions = [ "binnamon-session" ];
   meta = {
     description = "Cinnamon desktop with the YHWH workspace";
-    homepage = "https://github.com/the-third-mountain/benammon";
+    homepage = "https://github.com/the-third-mountain/yhwh-benammon";
     mainProgram = "binnamon-session";
     platforms = lib.platforms.linux;
   };
@@ -38,7 +38,7 @@ runCommand "benammon-${runtime.version}" {
   chmod +x "$out/lib/binnamon/yhwh" "$out/lib/binnamon/yhwh-electron"
   patchShebangs "$out/lib/binnamon"
   makeWrapper "$out/lib/binnamon/yhwh" "$out/bin/binnamon-yhwh" \
-    --set-default BINNAMON_YHWH_CHECKOUT "${YHWH}/lib/yhwh" \
+    --set-default BINNAMON_YHWH_CHECKOUT "${YHWH}/lib/yhwh-el" \
     --set-default YHWH_NODE "${nodejs}/bin/node" \
     --set-default YHWH_ELECTRON "${electron}/bin/electron" \
     --set-default SINAMMON_CJS "${cjs}/bin/cjs" \

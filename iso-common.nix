@@ -2,12 +2,26 @@
 
 let
   overlay = lib.cleanSource ./overlay;
+  workingSource = import ./overlay/yhwh-local.nix { inherit lib; };
+  appNames = [
+    "yhwh" "yhwh-el" "yhwh-shaddai" "yhwh-three" "yhwh-baal"
+    "yhwh-benammon" "yhwh-sinammon" "yhwh-obsidian"
+  ];
+  copyOverlay = target: ''
+    cp -R ${overlay} "${target}"
+    chmod u+w "${target}"
+  '' + lib.concatMapStringsSep "\n" (repo:
+    let source = workingSource repo; in lib.optionalString (source != null) ''
+      mkdir -p "${target}/source-cache"
+      cp -R ${source} "${target}/source-cache/${repo}"
+    ''
+  ) appNames;
   template = lib.cleanSource ./template;
   rootPayload = import ./root-payload.nix { inherit lib pkgs; };
   installerFiles = pkgs.runCommand "wnix-configuration" { } ''
     mkdir -p "$out"
     cp -R ${template}/. "$out/"
-    cp -R ${overlay} "$out/root-enterprise"
+    ${copyOverlay "$out/root-enterprise"}
   '';
   installer = pkgs.writeShellApplication {
     name = "wnix-install";
@@ -22,7 +36,7 @@ let
     nativeBuildInputs = [ config.nix.package pkgs.jq ];
   } ''
     mkdir -p "$out"
-    cp -R ${overlay} "$out/overlay"
+    ${copyOverlay "$out/overlay"}
     cat > "$out/flake.nix" <<'EOF'
     {
       description = "wnix (doubleunix)";
@@ -118,6 +132,6 @@ in
   services.getty.helpLine = lib.mkAfter ''
 
     Mount the target under /mnt, then run sudo wnix-install.
-    Enter nix shell wnix#YHWH to try the Root Enterprise package set.
+    Enter nix shell wnix#yhwh to try the Root Enterprise package set.
   '';
 }

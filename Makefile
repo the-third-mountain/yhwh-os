@@ -1,16 +1,21 @@
 .DEFAULT_GOAL := gui
 
+SOURCE_ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+PREFIX ?= $(HOME)/.local
+WNIX_YHWH_SOURCES ?=
+export WNIX_YHWH_SOURCES
+
 NIXPKGS_REPO ?= https://github.com/NixOS/nixpkgs.git
 NIXPKGS_BRANCH ?= nixos-unstable
 NIXPKGS ?= $(abspath $(if $(wildcard src/nixos/default.nix),src,src/nixpkgs))
 ROOT_ENTERPRISE_REPO ?= https://github.com/thedynamiclinker/the-root-enterprise.git
-ROOT_ENTERPRISE ?= $(if $(wildcard ../../../etc/man/man7/root-enterprise.7),$(abspath ../../..),$(CURDIR)/src/root-enterprise)
+ROOT_ENTERPRISE ?= $(if $(wildcard $(SOURCE_ROOT)/../../../etc/man/man7/root-enterprise.7),$(abspath $(SOURCE_ROOT)/../../..),$(CURDIR)/src/root-enterprise)
 
-.PHONY: iso gui minimal both source root-source pull clean
+.PHONY: iso gui minimal both source root-source pull clean install uninstall
 
 define build_iso
 WNIX_ROOT_ENTERPRISE="$(abspath $(ROOT_ENTERPRISE))" nix-build "$(NIXPKGS)/nixos" -I "nixpkgs=$(NIXPKGS)" \
-	-I "nixos-config=$(CURDIR)/$(1)" -A config.system.build.isoImage -o "$(2)"
+	-I "nixos-config=$(SOURCE_ROOT)/$(1)" -A config.system.build.isoImage -o "$(2)"
 @find -L "$(2)/iso" -maxdepth 1 -name '*.iso' -print
 endef
 
@@ -48,8 +53,17 @@ root-source:
 		|| { printf 'Root Enterprise payload checkout is incomplete at %s\n' "$(ROOT_ENTERPRISE)" >&2; exit 1; }
 
 pull: source root-source
-	./bin/gits -C src -- pull --ff-only
+	"$(SOURCE_ROOT)/bin/gits" -C src -- pull --ff-only
 
 clean:
 	@if test -L result; then unlink result; fi
 	@if test -L result-minimal; then unlink result-minimal; fi
+
+install:
+	install -Dm755 "$(SOURCE_ROOT)/bin/yhwh-os" "$(DESTDIR)$(PREFIX)/bin/yhwh-os"
+	install -d "$(DESTDIR)$(PREFIX)/lib/yhwh-os"
+	cd "$(SOURCE_ROOT)" && cp -R Makefile README.md bin installer iso-common.nix iso-gui.nix iso.nix lib overlay root-payload.nix template "$(DESTDIR)$(PREFIX)/lib/yhwh-os/"
+
+uninstall:
+	rm -f "$(DESTDIR)$(PREFIX)/bin/yhwh-os"
+	rm -rf "$(DESTDIR)$(PREFIX)/lib/yhwh-os"

@@ -8,7 +8,8 @@ PageFrame {
     id: page
     title: "Pick your packages"
 
-    property var selected: []
+    readonly property var requiredYhwh: ["yhwh", "yhwh-el", "yhwh-shaddai", "yhwh-three"]
+    property var selected: requiredYhwh.slice()
     property var results: []
     property string expanded: ""
     property string searchMessage: "Search the Nixpkgs catalog by package name."
@@ -20,8 +21,8 @@ PageFrame {
     }
 
     function setSelected(names, checked) {
-        const remaining = page.selected.filter(name => !names.includes(name))
-        page.selected = (checked ? remaining.concat(names) : remaining).sort()
+        const remaining = page.selected.filter(name => !names.includes(name) || page.requiredYhwh.includes(name))
+        page.selected = Array.from(new Set(checked ? remaining.concat(names) : remaining)).sort()
     }
 
     function search() {
@@ -97,7 +98,7 @@ PageFrame {
                             }
 
                             Button {
-                                enabled: group.count > 0
+                                enabled: group.modelData.packages.some(name => page.selected.includes(name) && !page.requiredYhwh.includes(name))
                                 text: "Clear"
                                 onClicked: page.setSelected(group.modelData.packages, false)
                             }
@@ -113,6 +114,7 @@ PageFrame {
                                 CheckBox {
                                     required property string modelData
                                     text: modelData
+                                    enabled: !page.requiredYhwh.includes(modelData)
                                     checked: page.selected.includes(modelData)
                                     onToggled: page.setSelected([modelData], checked)
                                 }
@@ -162,6 +164,7 @@ PageFrame {
                     required property var modelData
                     width: searchList.width
                     text: modelData.name + (modelData.version ? " (" + modelData.version + ")" : "")
+                    enabled: !page.requiredYhwh.includes(modelData.name)
                     checked: page.selected.includes(modelData.name)
                     onToggled: page.setSelected([modelData.name], checked)
                 }
@@ -189,6 +192,7 @@ PageFrame {
                     width: selectedList.width
                     text: modelData
                     checked: true
+                    enabled: !page.requiredYhwh.includes(modelData)
                     onToggled: page.setSelected([modelData], checked)
                 }
             }

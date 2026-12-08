@@ -7,9 +7,9 @@ images. The ix prototype lives in its own repository.
 
 ## Build Ark
 
-Inside a Root Enterprise checkout, run `make -C src/the-third-mountain/wnix`.
+Inside a Root Enterprise checkout, run `make -C src/the-third-mountain/yhwh-os`.
 For a standalone checkout, clone
-`https://github.com/the-third-mountain/wnix.git`, enter the directory, and run
+`https://github.com/the-third-mountain/yhwh-os.git`, enter the directory, and run
 the same build targets.
 
 ```sh
@@ -18,11 +18,18 @@ make minimal  # Standalone terminal ISO
 make both     # Both images
 ```
 
+Run `make install` to install the `yhwh-os` image builder into a Unix prefix.
+
 The build fetches Nixpkgs under `src/`. It uses the surrounding Root Enterprise
 checkout for the live files when available, and clones it into
 `src/root-enterprise` for a standalone build. Set `NIXPKGS` or
 `ROOT_ENTERPRISE` to use other local checkouts. `make pull` fast-forwards the
-source checkouts. When advancing Nixpkgs for a release, refresh the installed
+source checkouts. Set `WNIX_YHWH_SOURCES` to a directory of sibling
+modular YHWH checkouts to build against local code. A development image
+includes copies of those public app sources so the installer can also use
+them. QDE uses a private source repository. Build its optional Nix package
+with `WNIX_YHWH_SOURCES` pointed at the parent of an authorized checkout.
+When advancing Nixpkgs for a release, refresh the installed
 configuration's pin with `nix flake update nixpkgs --flake path:./template`.
 
 ## Boot and install
@@ -38,7 +45,9 @@ sudo dd if=result/iso/wnix-graphical-x86_64-linux.iso of=/dev/sdX bs=4M status=p
 
 Boot the graphical image to open Calamares. Choose a desktop or a text login,
 expand package groups or search Nixpkgs, then decide which gods to install.
-The **Selected** tab shows your optional packages. The **Root Enterprise**
+The **YHWH’s Strongly Encouraged Family** group shows the launcher and
+required El, Shaddai, and Three packages, plus optional desktop interfaces.
+The **Selected** tab lists the packages to install. The **Root Enterprise**
 group includes `root-exec`, the packaged commands from the exec repository.
 Both live images include `gits`, `makes`, and the Root Enterprise files under
 `/etc/root-enterprise`.
@@ -63,5 +72,5 @@ If you entered personal GitHub repositories, run `wnix-get-personal` to clone
 them under `~/src/<owner>/<repo>`. Git uses your own GitHub credentials for
 private repositories.
 
-`nix shell wnix#YHWH` runs YHWH from the live or installed package set. Add
+`nix shell wnix#yhwh` runs YHWH from the live or installed package set. Add
 your own package recipes to `~/wnix/overlay/default.nix`.

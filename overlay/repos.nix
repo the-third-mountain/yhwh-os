@@ -1,3 +1,4 @@
+let yhwhPins = import ./yhwh-sources.nix; in
 {
   logos-demos = {
     ".github" = "5206501a5cdb03525ad51c18a4159846bd7bb31e";
@@ -31,14 +32,12 @@
   };
   the-third-mountain = {
     ".github" = "1c26b08f5ab13ce6d0a32d6cfbda06447f1ac334";
-    benammon = "653a05247bfc0342c53ee8e1d1240cfef591b324";
     ix = "4288d07edf5a1b837816974bc63d622301a0dca6";
     lord = "5066d3230d1a50c8af115b2567474035482f125e";
     "the-third-mountain.github.io" = "ac275246b8646ac390d0665fcd4858e537099f78";
     the-we-board = "3602c86cc64464562cc3e5dc3ba045477a44f723";
     vision = "46b7f1649544e6bd82a272d6c457286285b05f1f";
-    YHWH = "e1df31030aeb9379fd2fb023421349800695f9a6";
-  };
+  } // builtins.mapAttrs (_: pin: pin.rev) yhwhPins;
   thedynamiclinker = {
     ".github" = "6cc1ac1bf44e66687006892f47bb00f7b4de794e";
     exec = "14abc4da93620f80c8af5428bd0bc40c3d327611";

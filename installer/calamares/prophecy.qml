@@ -30,7 +30,7 @@ PageFrame {
 
             Button {
                 text: "Ten Is Time · Android alarm clock"
-                onClicked: Qt.openUrlExternally("https://github.com/the-third-mountain/YHWH/tree/master/src/ten-is-time")
+                onClicked: Qt.openUrlExternally("https://github.com/the-third-mountain/yhwh-alarm")
             }
         }
     }

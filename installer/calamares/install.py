@@ -48,9 +48,10 @@ def read_selections(gs):
             raise RuntimeError("Return to the YHWH screen to finish the conversation.")
         gods.add("yhwh")
 
+    trinity = {"yhwh", "yhwh-el", "yhwh-shaddai", "yhwh-three"}
     return {
         "desktop": desktop,
-        "packages": sorted(set(packages)),
+        "packages": sorted(set(packages) | trinity),
         "gods": sorted(gods),
         "personal": {
             kind: github_url(gs.value("wnix_personal_" + kind))

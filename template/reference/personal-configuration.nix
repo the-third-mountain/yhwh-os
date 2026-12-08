@@ -60,7 +60,7 @@
 #   # system
 #   environment.systemPackages = with pkgs; [
 #     # Root Enterprise
-#     YHWH
+#     yhwh
 #     benammon
 #     lord
 #     root-exec

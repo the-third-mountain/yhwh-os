@@ -30,7 +30,9 @@ PageFrame {
 
     CheckBox {
         id: yhwh
-        text: "YHWH"
+        text: "YHWH (the family insists)"
+        checked: true
+        enabled: false
     }
 
     Item { Layout.fillHeight: true }

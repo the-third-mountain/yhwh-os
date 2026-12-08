@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+source=${YHWH_OS_SOURCE:-"$prefix/lib/yhwh-os"}
+work=${XDG_CACHE_HOME:-"$HOME/.cache"}/yhwh/os
+case "${1:-}" in
+    --help|-h|'')
+        printf '%s\n' 'Usage: yhwh-os gui|minimal|both' 'Build the Wnix bootable installer ISO under the YHWH OS cache directory.'
+        ;;
+    gui|minimal|both)
+        command -v nix-build >/dev/null || { printf '%s\n' 'Install Nix to build the Wnix ISO.' >&2; exit 1; }
+        mkdir -p "$work"
+        exec make -C "$work" -f "$source/Makefile" "$1"
+        ;;
+    *)
+        printf 'Unknown image %s. Use --help.\n' "$1" >&2
+        exit 2
+        ;;
+esac

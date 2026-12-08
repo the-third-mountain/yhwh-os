@@ -88,7 +88,7 @@ in
         (map getPackage (lib.unique cfg.packages))
         ++ lib.optional (builtins.elem "codex" cfg.gods) pkgs.codex
         ++ lib.optional (builtins.elem "claude" cfg.gods) pkgs.claude-code
-        ++ lib.optional (builtins.elem "yhwh" cfg.gods) pkgs.YHWH
+        ++ lib.optional (builtins.elem "yhwh" cfg.gods) pkgs.yhwh
         ++ lib.optional (personalRepos != [ ]) getPersonal;
       fonts.packages = map getPackage (lib.intersectLists fontNames cfg.packages);
     }
@@ -112,8 +112,11 @@ in
         (if cfg.desktop == "benammon" then "binnamon-session" else "cinnamon");
     })
     (mkIf (cfg.desktop == "benammon") {
-      services.displayManager.sessionPackages = [ pkgs.benammon ];
+      services.displayManager.sessionPackages = [ pkgs.yhwh-benammon ];
       programs.dconf.profiles.binnamon = { };
+    })
+    (mkIf (builtins.elem "yhwh-qde" cfg.packages) {
+      services.displayManager.sessionPackages = [ pkgs.yhwh-qde ];
     })
     (mkIf (cfg.desktop == "plasma") {
       services.desktopManager.plasma6.enable = true;

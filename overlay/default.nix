@@ -12,13 +12,34 @@ let
     final.lib.mapAttrs (repo: rev:
       final.callPackage ./pkgs/source.nix {
         inherit owner repo rev;
-        src = (builtins.fetchTree {
-          type = "github";
-          inherit owner repo rev;
-        }).outPath;
+        src =
+          if owner == "the-third-mountain" && builtins.hasAttr repo yhwhPins then yhwhSource repo
+          else (builtins.fetchTree {
+            type = "github";
+            inherit owner repo rev;
+          }).outPath;
       }
     ) repositories
   ) repos;
+
+  yhwhPins = import ./yhwh-sources.nix;
+  workingSource = import ./yhwh-local.nix { inherit (final) lib; };
+  yhwhSource = repo:
+    let
+      local = workingSource repo;
+      embedded = ./. + "/source-cache/${repo}";
+      pin = yhwhPins.${repo} or (throw "wnix: no published source pin for ${repo}. Use WNIX_YHWH_SOURCES for local builds.");
+    in if builtins.pathExists embedded then embedded
+    else if local != null then local
+    else final.fetchFromGitHub {
+      owner = "the-third-mountain";
+      inherit repo;
+      inherit (pin) rev hash;
+    };
+
+  yhwhPython = final.callPackage ./pkgs/yhwh-python.nix {
+    source = yhwhSource;
+  };
 
   tools = final.callPackage ./pkgs/tools.nix {
     inherit source;
@@ -28,19 +49,35 @@ in
   inherit (tools) grug lord radicalize root-exec root-man vision;
   root-repos = repoPackages;
 
-  YHWH = final.callPackage ./pkgs/yhwh.nix {
-    src = source "the-third-mountain" "YHWH"
-      "sha256-RHshdrMfo/awvopQAW9+hOTLAB6EvwyMrnjFMqzK2xU=";
+  inherit (yhwhPython) yhwh yhwh-baal yhwh-shaddai yhwh-three;
+
+  yhwh-el = final.callPackage ./pkgs/yhwh-el.nix {
+    src = yhwhSource "yhwh-el";
   };
 
-  benammon = final.callPackage ./pkgs/benammon.nix {
-    inherit (final) YHWH;
-    src = source "the-third-mountain" "benammon"
-      "sha256-Fgt01KS5AFp7i+k6/rESP2sV7SB3MBXAVLQYzieF6Ao=";
+  yhwh-qde = final.callPackage ./pkgs/yhwh-qde.nix {
+    src = let qde = workingSource "yhwh-qde"; in
+      if qde != null then qde
+      else throw "wnix: set WNIX_YHWH_SOURCES to an authorized yhwh-qde checkout's parent.";
   };
 
-  # Existing installed configurations may still use the old package name.
-  binnamon = final.benammon;
+  yhwh-obsidian = final.callPackage ./pkgs/yhwh-obsidian.nix {
+    src = yhwhSource "yhwh-obsidian";
+  };
+
+  yhwh-sinammon = final.callPackage ./pkgs/yhwh-sinammon.nix {
+    src = yhwhSource "yhwh-sinammon";
+  };
+
+  yhwh-benammon = final.callPackage ./pkgs/benammon.nix {
+    YHWH = final.yhwh-el;
+    src = yhwhSource "yhwh-benammon";
+  };
+
+  # Old installed configurations can select the modular equivalents.
+  YHWH = final.yhwh;
+  benammon = final.yhwh-benammon;
+  binnamon = final.yhwh-benammon;
 
   noelf = final.callPackage ./pkgs/noelf.nix {
     src = source "worse-is-better" "noelf"
