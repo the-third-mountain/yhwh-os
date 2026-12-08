@@ -4,8 +4,8 @@
     hash = "sha256-ZaO3u38hD1PF0rryarJA4w4niazT0r5xbGnB67+vZQk=";
   };
   yhwh-baal = {
-    rev = "0e10bb43c3029088cdc9b4fcfee52fc2dd2d1c48";
-    hash = "sha256-iZPOaXOwP0rveQoxXBzi1nTEcmTvExPiiR7qyJR8eKY=";
+    rev = "a68f6a1143521eb74e3af1e900c1f07894e94b85";
+    hash = "sha256-RfpFyOF/KlFv/nX+ZTSqkAjrduVtFCHFSn0fES8ZzDk=";
   };
   yhwh-benammon = {
     rev = "d81107350bcb0230ef01a9f5f7ceb50b2bf3afe9";
