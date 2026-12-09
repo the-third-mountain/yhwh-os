@@ -9,7 +9,8 @@ NIXPKGS_REPO ?= https://github.com/NixOS/nixpkgs.git
 NIXPKGS_BRANCH ?= nixos-unstable
 NIXPKGS ?= $(abspath $(if $(wildcard src/nixos/default.nix),src,src/nixpkgs))
 ROOT_ENTERPRISE_REPO ?= https://github.com/thedynamiclinker/the-root-enterprise.git
-ROOT_ENTERPRISE ?= $(if $(wildcard $(SOURCE_ROOT)/../../../etc/man/man7/root-enterprise.7),$(abspath $(SOURCE_ROOT)/../../..),$(CURDIR)/src/root-enterprise)
+ROOT_CHECKOUTS := $(abspath $(SOURCE_ROOT)/../../..) $(abspath $(SOURCE_ROOT)/../../../src/thedynamiclinker/the-root-enterprise)
+ROOT_ENTERPRISE ?= $(or $(firstword $(foreach root,$(ROOT_CHECKOUTS),$(if $(wildcard $(root)/var/yamr),$(root)))),$(CURDIR)/src/root-enterprise)
 
 .PHONY: iso gui minimal both source root-source pull clean install uninstall
 

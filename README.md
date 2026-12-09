@@ -20,7 +20,7 @@ make both     # Both images
 
 Run `make install` to install the `yhwh-os` image builder into a Unix prefix.
 
-The build fetches Nixpkgs under `src/`. It uses the surrounding Root Enterprise
+The build fetches Nixpkgs under `src/`. It uses a complete local Root Enterprise
 checkout for the live files when available, and clones it into
 `src/root-enterprise` for a standalone build. Set `NIXPKGS` or
 `ROOT_ENTERPRISE` to use other local checkouts. `make pull` fast-forwards the
