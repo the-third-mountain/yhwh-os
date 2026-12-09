@@ -77,7 +77,15 @@ configuration and `make` to switch.
 
 If you entered personal GitHub repositories, run `wnix-get-personal` to clone
 them under `~/src/<owner>/<repo>`. Git uses your own GitHub credentials for
-private repositories.
+private repositories. When a repository name is available, the command also
+links it at `~/src/<repo>` so it can join your shell.
+
+`~/.bashrc` links to `~/root/etc/bashrc`, which you can edit directly. The
+starter loads each `~/src/<repo>/etc/bashrc` in alphabetical order and adds
+the repositories' `bin`, `lib/*sh`, and `lib/*sh/completions` directories to
+`PATH`. Run a command by name or use `import name` to load `name.sh` in
+the current shell. Existing `~/root/etc/bashrc` files are kept. Home Manager
+backs up an existing unmanaged `~/.bashrc` before linking the new startup.
 
 `nix shell wnix#yhwh` runs YHWH from the live or installed package set. Add
 your own package recipes to `~/wnix/overlay/default.nix`.

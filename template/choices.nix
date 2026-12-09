@@ -34,7 +34,7 @@ let
   githubURL = types.nullOr (types.strMatching "https://github[.]com/[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9_.-]*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*");
   getPersonal = pkgs.writeShellApplication {
     name = "wnix-get-personal";
-    runtimeInputs = [ pkgs.git ];
+    runtimeInputs = [ pkgs.coreutils pkgs.git ];
     text = ''
       result=0
       for url in ${lib.escapeShellArgs personalRepos}; do
@@ -45,6 +45,14 @@ let
         else
           mkdir -p -- "''${destination%/*}"
           git clone -- "$url" "$destination" || result=1
+        fi
+        if [[ -d "$destination" ]]; then
+          shortcut="$HOME/src/''${path##*/}"
+          if [[ ! -e "$shortcut" && ! -L "$shortcut" ]]; then
+            ln -sT -- "$path" "$shortcut" || result=1
+          elif [[ ! "$shortcut" -ef "$destination" ]]; then
+            printf 'Shell shortcut already in use: %s\n' "$shortcut" >&2
+          fi
         fi
       done
       exit "$result"
